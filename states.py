@@ -67,7 +67,7 @@ for index, row in states.iterrows():
     mask = (
         (hires['state_code'] == row['state_code']) &
         (hires['seasonal_code'] == 'S') &
-        (hires['rate_level'] == 'L') &
+        (hires['rate_level'] == 'R') &
         (hires['datetime'] >= pd.Timestamp('2014-01-01') )
     )
     state_df = hires[ mask ] 
@@ -75,14 +75,13 @@ for index, row in states.iterrows():
     # exit()
     plt.figure(figsize=(10, 6))
     plt.plot(state_df['datetime'], state_df['value'], label=row['state_text'])
-    plt.title(f"{row['state_text']} Hires from 2014")
+    plt.title(f"{row['state_text']} Hiring % 2014 - Present")
     plt.xlabel("Date")
-    plt.ylabel("Hires (Thousands)")
+    plt.ylabel("Hires (%)")
     plt.legend()
     # plt.tight_layout()
     plt.grid(True)
     # plt.show()
-    plt.savefig( render_path + f"{row['state_text'].lower()}_hires.png")
-
+    plt.savefig( render_path + f"{row['state_text'].lower()}_hiring_percentage.png")
 
 print('All Done.')
