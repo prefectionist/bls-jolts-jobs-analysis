@@ -1,7 +1,7 @@
 # Analysis of Hiring and Separation by State, 2014 through Present
 
 # Purpose
-This analysis project is primarily a learning project and second to create visualizations to reveal trends in the hirings and separation across the states in the union.
+This analysis project is foremost a learning project and second to create visualizations highlighting trends in hirings and separation across all US states + DC and major regions.
 
 # Methodology
 Pulling 'jt' flat files for hiring and separations as referenced in the [information file](https://download.bls.gov/pub/time.series/jt/jt.txt) from the BLS download page. 
