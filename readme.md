@@ -1,12 +1,18 @@
-# Analysis of Hiring and Separation by State, 2014 through Present
+# Analysis of Job Openings, Hires, and Separations by State - 2014 through Present
 
 # Purpose
-This analysis project is foremost a learning project and second to create visualizations highlighting trends in hirings and separation across all US states + DC and major regions.
+This analysis project is foremost a learning project and second to create visualizations highlighting trends in job openings, hires, and separations across all US states + DC and major regions.
 
 # Methodology
 Pulling 'jt' flat files for hiring and separations as referenced in the [information file](https://download.bls.gov/pub/time.series/jt/jt.txt) from the BLS download page. 
 
-For decoding and filtering the series data, I used the [format description provided by BLS](https://www.bls.gov/help/hlpforma.htm#jt). For the scope of this project, we're most interested in the ID positions 10-11 for the State code.
+For decoding, parsing, and filtering the series data, I used the [format description provided by BLS](https://www.bls.gov/help/hlpforma.htm#jt). For the scope of this project, we're most interested in the ID positions 10-11 for the State code.
+
+# Data cleaning and wrangling
+The bulks of the data cleaning parsing is handled by 
+
+# Key Findings
+
 
 
 # Data Used

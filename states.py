@@ -1,22 +1,44 @@
 # Import libraries
 import pandas as pd
 import matplotlib
-matplotlib.use('TkAgg')   
+matplotlib.use('TkAgg')
 import matplotlib.pyplot as plt
+import matplotlib.dates as mdates
 import pprint
+from datetime import datetime
 
+# ------------------------------
 # Configs
+# ------------------------------
 render_path = "renders/"
 data_path = "data/"
 temp_path = "temp/"
+start_date = "2014-01-01"   # Starting date to sample the BLS data
+rate_level = 'L'             # Rate (R) or level (L)
+show_figures = False
+
+# Matplotlib params
+plt.rcParams.update({
+    'font.size': 16,          # Base font size
+    'axes.titlesize': 20,     # Title font
+    'axes.labelsize': 18,     # X/Y label font
+    'xtick.labelsize': 13,    # X-tick font
+    'ytick.labelsize': 13,    # Y-tick font
+    'legend.fontsize': 14
+})
 
 # Declare data sets
 bls_datasets = {
     'states': data_path + '/jt.state',
     'series': data_path + '/jt.series',
+    'job_openings': data_path + '/jt.data.3.JobOpenings',
     'hires': data_path + '/jt.data.3.Hires',
     'separations': data_path + '/jt.data.4.TotalSeparations',
 }
+
+# ------------------------------
+# Helper Functions
+# ------------------------------
 
 # BLS Series file loader
 # Clean up column names and row values.
@@ -36,7 +58,6 @@ def clean_jt_data(df):
     return df
 
 # Explode all series_id for seasonal code, industry, state_code, and rate/level. 
-# Add 'datetime' column'
 def parse_series_id(df):    
     df['seasonal_code'] = df['series_id'].str[2]  # Seasonal
     df['industry_code'] = df['series_id'].str[3:9]     # Industry
@@ -44,13 +65,31 @@ def parse_series_id(df):
     df['area_code'] = df['series_id'].str[11:16]  # Area Code
     df['size_class_code'] = df['series_id'].str[16:18]  # Size Class
     df['data_element_code'] = df['series_id'].str[18:20]  # Data Element
-    # There's a possibility to just import a single 'All Series' file instead of multiple imports. Faster?
     df['rate_level_code'] = df['series_id'].str[-1]     # Rate / Level
     df['datetime'] = pd.to_datetime( df['year'].astype(str) + df['period'].str[-2:], format="%Y%m" )
     return df
 
-# Pull imported BLS data files.
-# series = load_bls_file(  'jt.series' )
+def filter_series_df(
+    df,
+    state_code,
+    rate_level_code,
+    start_date,
+    seasonal_code='S',
+    industry_code='000000'
+):
+    return df[
+        (df['state_code'] == state_code) &
+        (df['seasonal_code'] == seasonal_code) &
+        (df['industry_code'] == industry_code) &
+        (df['rate_level_code'] == rate_level_code) &
+        (df['datetime'] >= pd.Timestamp(start_date) )       
+    ]
+
+# ------------------------------
+# Main Processing
+# ------------------------------
+
+# Load imported BLS data files.
 states = load_bls_file( 'jt.state' )
 job_openings = parse_series_id( clean_jt_data( load_bls_file( 'jt.data.2.JobOpenings' ) ) )
 hires = parse_series_id( clean_jt_data( load_bls_file( 'jt.data.3.Hires' ) ) )
@@ -59,83 +98,19 @@ quits = parse_series_id( clean_jt_data( load_bls_file( 'jt.data.5.Quits' ) ) )
 layoffs = parse_series_id( clean_jt_data( load_bls_file( 'jt.data.6.LayoffsDischarges' ) ) )
 other_separations = parse_series_id( clean_jt_data(  load_bls_file( 'jt.data.7.OtherSeparations' ) ) )
 
-# print( hires )
-# print( hires.describe() )
-# print( hires['series_id'].str.len().value_counts() )
-
-# hires = parse_series_id(hires)
-# separations = parse_series_id(separations)
-
-# print(  hires[hires['state_code'] == '36'] )  # ny hires
-# print(  separations[separations['state_code'] == '36'] )  # ny hires
-
-# print ( f"{len(ny_hires)} of {len(hires)} Series ID selected"  )
-
 # Plot the hiring data for each state + DC + regions
 for index, row in states.iterrows():
-    # print( type(row) )
-    # print( row )
+    job_openings_df      = filter_series_df(job_openings, row['state_code'], rate_level, pd.Timestamp(start_date) )
+    hires_df             = filter_series_df(hires, row['state_code'], rate_level, pd.Timestamp(start_date) )
+    separations_df       = filter_series_df(separations, row['state_code'], rate_level, pd.Timestamp(start_date) )
+    quits_df             = filter_series_df(quits, row['state_code'], rate_level, pd.Timestamp(start_date) )
+    layoffs_df           = filter_series_df(layoffs, row['state_code'], rate_level, pd.Timestamp(start_date) )
+    other_separations_df = filter_series_df(other_separations, row['state_code'], rate_level, pd.Timestamp(start_date) )
 
-    job_openings_mask = (
-        (job_openings['state_code'] == row['state_code']) &
-        (job_openings['seasonal_code'] == 'S') &
-        (job_openings['industry_code'] == '000000') &
-        (job_openings['rate_level_code'] == 'R') &
-        (job_openings['datetime'] >= pd.Timestamp('2014-01-01') )
-    )
-    job_openings_df = job_openings[ job_openings_mask ]
-
-    hires_mask = (
-        (hires['state_code'] == row['state_code']) &
-        (hires['seasonal_code'] == 'S') &
-        (hires['industry_code'] == '000000') &
-        (hires['rate_level_code'] == 'R') &
-        (hires['datetime'] >= pd.Timestamp('2014-01-01') )
-    )
-    hires_df = hires[ hires_mask ]
-
-    separations_mask = (
-        (separations['state_code'] == row['state_code']) &
-        (separations['seasonal_code'] == 'S') &
-        (separations['industry_code'] == '000000') &
-        (separations['rate_level_code'] == 'R') &
-        (separations['datetime'] >= pd.Timestamp('2014-01-01') )
-    )
-    separations_df = separations[ separations_mask ]
+    # with open(temp_path+'us_total_rate.txt', 'a') as f:
+    #     f.write(hires_df.to_string(header=True, index=True))
     
-    quits_mask = (
-        (quits['state_code'] == row['state_code']) &
-        (quits['seasonal_code'] == 'S') &
-        (quits['industry_code'] == '000000') &
-        (quits['rate_level_code'] == 'R') &
-        (quits['datetime'] >= pd.Timestamp('2014-01-01') )
-    )
-    quits_df = quits[ quits_mask ]
-    
-    layoffs_mask = (
-        (layoffs['state_code'] == row['state_code']) &
-        (layoffs['seasonal_code'] == 'S') &
-        (layoffs['industry_code'] == '000000') &
-        (layoffs['rate_level_code'] == 'R') &
-        (layoffs['datetime'] >= pd.Timestamp('2014-01-01') )
-    )
-    layoffs_df = layoffs[ layoffs_mask ]
-    
-    other_separations_mask = (
-        (other_separations['state_code'] == row['state_code']) &
-        (other_separations['seasonal_code'] == 'S') &
-        (other_separations['industry_code'] == '000000') &
-        (other_separations['rate_level_code'] == 'R') &
-        (other_separations['datetime'] >= pd.Timestamp('2014-01-01') )
-    )
-    other_separations_df = other_separations[ other_separations_mask ]
-
-    with open(temp_path+'us_total_rate.txt', 'a') as f:
-        f.write(hires_df.to_string(header=True, index=True))
-    # print( hires_df )
-    # print( separations_df )
-    # exit()
-
+    # Set graph colors
     colors = {
         "job_openings": "tab:green",
         "hires": "tab:blue",
@@ -145,24 +120,59 @@ for index, row in states.iterrows():
         "other_separations": "tab:brown"
     }
 
-    plt.figure(figsize=(10, 6))
-    plt.plot(job_openings_df['datetime'], job_openings_df['value'], label="Hires", color=colors.get('job_openings'))
-    plt.plot(hires_df['datetime'], hires_df['value'], label="Hires", color=colors.get('hires'))
-    plt.plot(separations_df['datetime'], separations_df['value'], label="Separations", color=colors.get('separations'))
-    plt.plot(quits_df['datetime'], quits_df['value'], label="Quits", color=colors.get('quits'))
-    plt.plot(layoffs_df['datetime'], layoffs_df['value'], label="Layoffs & Dishcarges", color=colors.get('layoffs'))
-    plt.plot(other_separations_df['datetime'], other_separations_df['value'], label="Other Separations", color=colors.get('other_separations'))
-    plt.title(f"{row['state_text']} Rates (%) 2014 - Present")
-    plt.xlabel("Date")
-    plt.ylabel("Rate (%)")
+    # Plot the graphs
+    plt.figure(figsize=(20, 12))
+    plt.xticks(rotation=45)
+    plt.plot(
+        job_openings_df['datetime'], 
+        job_openings_df['value'], 
+        label="Job Openings", 
+        color=colors.get('job_openings'))
+    plt.plot(
+        hires_df['datetime'],
+        hires_df['value'],
+        label="Hires",
+        color=colors.get('hires'),
+        linewidth=2.5)
+    plt.plot(
+        separations_df['datetime'],
+        separations_df['value'],
+        label="Separations",
+        color=colors.get('separations'),
+        linewidth=2.5)
+    plt.plot(
+        quits_df['datetime'],
+        quits_df['value'],
+        label="Quits",
+        color=colors.get('quits'))
+    plt.plot(
+        layoffs_df['datetime'],
+        layoffs_df['value'],
+        label="Layoffs & Dishcarges",
+        color=colors.get('layoffs'))
+    plt.plot(
+        other_separations_df['datetime'],
+        other_separations_df['value'],
+        label="Other Separations",
+        color=colors.get('other_separations'))
+    plt.title(f"{row['state_text']} {"Rates (%)" if rate_level == "R" else "Levels"}, {datetime.strptime(start_date, "%Y-%m-%d").year} - Present")
+    plt.xlabel( "Date" )
+    plt.ylabel( f"{"Rate (%)" if rate_level == "R" else "Level (Thousands)"}" )
     plt.legend()
     # plt.tight_layout()
     plt.grid(True)
-    # plt.show()
-    plt.savefig( render_path + f"{row['state_text'].lower()}_hirings_separations_rate.png")
+    plt.gca().xaxis.set_major_locator(mdates.YearLocator())
+    plt.gca().xaxis.set_major_formatter(mdates.DateFormatter('%Y'))
+
+    if show_figures == True:
+        plt.show()
+    else:
+        plt.savefig( render_path + f"{row['state_text'].lower()}_hires_separations_{"rate" if rate_level == "R" else "level"}.png")
+
+    print(f"Rendering complete for '{row['state_text']}'.")
 
     # don't render all states yet.
-    if row['state_code'] == '00':
+    if row['state_code'] == '01':
         break;
 
 print('All Done.')
