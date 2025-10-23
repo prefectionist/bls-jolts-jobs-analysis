@@ -77,6 +77,7 @@ def filter_series_df(
     seasonal_code='S',
     industry_code='000000'
 ):
+    
     return df[
         (df['state_code'] == state_code) &
         (df['seasonal_code'] == seasonal_code) &
@@ -172,7 +173,7 @@ for index, row in states.iterrows():
     print(f"Rendering complete for '{row['state_text']}'.")
 
     # don't render all states yet.
-    if row['state_code'] == '01':
-        break;
+    # if row['state_code'] == '05': # break on CA
+    #     break
 
 print('All Done.')
